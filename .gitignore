@@ -1,0 +1,27 @@
+node_modules/
+.svelte-kit/
+build/
+.output/
+.vercel/
+.env
+.env.*
+!.env.example
+
+# Données locales (base SQLite, photos)
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Tests
+test-results/
+playwright-report/
+coverage/
+
+# OS / éditeurs
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
