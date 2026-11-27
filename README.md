@@ -28,3 +28,7 @@ commentaire, et une liste d'endroits à visiter.
 ## Lancer le projet en local
 
 *À venir (Phase 1).*
+
+## Licence
+
+[MIT](LICENSE)
