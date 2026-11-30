@@ -4,7 +4,7 @@ Application web progressive (PWA) pour garder une trace des lieux qu'on découvr
 dans ses environs : position sur une carte, adresse, catégorie, photos, visites datées avec note et
 commentaire, et une liste d'endroits à visiter.
 
-> 🚧 Projet en cours de développement. L'avancement détaillé est dans [SUIVI.md](SUIVI.md).
+> 🚧 Projet en cours de développement.
 
 ## Fonctionnalités prévues
 
