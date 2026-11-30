@@ -27,7 +27,26 @@ commentaire, et une liste d'endroits à visiter.
 
 ## Lancer le projet en local
 
-*À venir (Phase 1).*
+Prérequis : Node.js 22 ou plus récent.
+
+```sh
+npm install
+npx playwright install chromium   # une seule fois, pour les tests de composants
+npm run dev                       # http://localhost:5173
+```
+
+| Commande            | Rôle                                                 |
+| ------------------- | ---------------------------------------------------- |
+| `npm run dev`       | Serveur de développement avec rechargement à chaud   |
+| `npm run build`     | Build de production (serveur Node dans `build/`)     |
+| `npm run preview`   | Sert le build de production en local                 |
+| `npm run check`     | Vérification des types (TypeScript + Svelte)         |
+| `npm run lint`      | Vérifie le formatage (Prettier) et le code (ESLint)  |
+| `npm run format`    | Formate tout le code avec Prettier                   |
+| `npm test`          | Lance les tests une fois (Vitest, Node + navigateur) |
+| `npm run test:unit` | Lance les tests en mode surveillance                 |
+
+Le mémo Svelte du projet est dans [docs/svelte-notes.md](docs/svelte-notes.md).
 
 ## Licence
 
