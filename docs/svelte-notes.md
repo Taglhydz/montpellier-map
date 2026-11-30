@@ -152,8 +152,33 @@ Un `<form method="POST">` classique, traité par une fonction `actions` dans `+p
 ### Côté serveur uniquement
 
 - `src/lib/server/` : tout ce qui est dedans ne peut **jamais** être importé côté client
-  (SvelteKit refuse le build). On y mettra la base de données et l'authentification.
-- `src/hooks.server.ts` : code exécuté à chaque requête (on y vérifiera la session).
+  (SvelteKit refuse le build). C'est là qu'est la base de données
+  ([src/lib/server/db/](../src/lib/server/db/)), et qu'on mettra l'authentification.
+- `src/hooks.server.ts` : les « hooks » du serveur.
+  - `init` s'exécute **une fois**, au démarrage du serveur. On y applique les migrations de la
+    base ([src/hooks.server.ts](../src/hooks.server.ts)).
+  - `handle` s'exécutera à **chaque requête** (on y vérifiera la session en phase 3).
+
+### Variables d'environnement (SvelteKit 3)
+
+Elles sont déclarées dans [src/env.ts](../src/env.ts) avec `defineEnvVars` : description, valeur
+par défaut, validation. Si une variable est invalide, le serveur refuse de démarrer, ce qui évite
+de découvrir l'erreur plus tard.
+
+```ts
+import { DATABASE_PATH } from '$app/env/private'; // serveur uniquement
+```
+
+Une variable marquée `public: true` s'importe depuis `$app/env/public` et peut aller dans le
+navigateur. En local, les valeurs viennent du fichier `.env` (copie de `.env.example`).
+
+> Dans les tutos SvelteKit 2, on voit `$env/dynamic/private` et `$app/environment` : ces modules
+> s'appellent maintenant `$app/env/private` et `$app/env`.
+
+### `building`
+
+`import { building } from '$app/env'` vaut `true` pendant `npm run build` : SvelteKit lance une
+partie de l'app pour l'analyser. On s'en sert pour ne pas toucher à la base pendant le build.
 
 ### Alias d'import
 
@@ -166,3 +191,23 @@ Un `<form method="POST">` classique, traité par une fonction `actions` dans `+p
   [src/lib/zone.spec.ts](../src/lib/zone.spec.ts).
 - `*.svelte.spec.ts` : tests de composants lancés dans un vrai navigateur Chromium (Vitest +
   Playwright). Exemple : [src/routes/page.svelte.spec.ts](../src/routes/page.svelte.spec.ts).
+
+## Base de données (Drizzle ORM)
+
+Pas spécifique à Svelte, mais utilisé partout côté serveur.
+
+- Le schéma est écrit en TypeScript dans
+  [src/lib/server/db/schema.ts](../src/lib/server/db/schema.ts) : une table = un
+  `sqliteTable(...)`. Les types en découlent (`typeof places.$inferSelect`).
+- `npm run db:generate` compare le schéma à la dernière migration et écrit le SQL du changement
+  dans `drizzle/`. On relit ce SQL, puis on le commite.
+- Les migrations sont appliquées automatiquement au démarrage du serveur (hook `init`).
+  `npm run db:migrate` permet de le faire à la main.
+- Les requêtes ressemblent à du SQL typé :
+
+```ts
+const visitsOfPlace = db.select().from(visits).where(eq(visits.placeId, 42)).all();
+```
+
+- Les tests utilisent une base en mémoire (`createDb(':memory:')`) : rapide, et repartie de zéro
+  à chaque test ([schema.spec.ts](../src/lib/server/db/schema.spec.ts)).

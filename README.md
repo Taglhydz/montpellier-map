@@ -46,6 +46,18 @@ npm run dev                       # http://localhost:5173
 | `npm test`          | Lance les tests une fois (Vitest, Node + navigateur) |
 | `npm run test:unit` | Lance les tests en mode surveillance                 |
 
+### Base de données
+
+SQLite, via Drizzle ORM. Le fichier est créé au premier démarrage, et les migrations s'appliquent
+toutes seules au lancement du serveur. Les chemins se règlent dans `.env` (voir
+[`.env.example`](.env.example)) ; sans `.env`, la base est dans `data/montpellier-map.db`.
+
+| Commande              | Rôle                                                          |
+| --------------------- | ------------------------------------------------------------- |
+| `npm run db:generate` | Génère une migration SQL après une modification du schéma     |
+| `npm run db:migrate`  | Applique les migrations à la main                             |
+| `npm run db:studio`   | Ouvre Drizzle Studio pour explorer la base dans le navigateur |
+
 Le mémo Svelte du projet est dans [docs/svelte-notes.md](docs/svelte-notes.md).
 
 ## Licence
