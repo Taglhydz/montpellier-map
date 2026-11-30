@@ -25,4 +25,7 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
+
+# Fichiers de pilotage locaux (non publiés)
 CLAUDE.md
+SUIVI.md
