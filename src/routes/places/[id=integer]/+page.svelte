@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import PageHeader from '#lib/components/PageHeader.svelte';
+	import PhotoViewer from '#lib/components/PhotoViewer.svelte';
 	import PlacesMap from '#lib/components/PlacesMap.svelte';
 	import { describeRating, formatDate, formatDay, formatStars } from '#lib/format.ts';
 	import { safeColor } from '#lib/map/markers.ts';
@@ -21,6 +22,14 @@
 		category: place.category,
 		visitCount: place.visits.length
 	});
+	// All the photos of the place, in the order of the page: the viewer goes from one to the next.
+	let allPhotos = $derived(place.visits.flatMap((visit) => visit.photos));
+	let viewerIndex = $state<number | null>(null);
+
+	function openPhoto(photoId: number) {
+		viewerIndex = allPhotos.findIndex((photo) => photo.id === photoId);
+	}
+
 	let directionsUrl = $derived(
 		`https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`
 	);
@@ -41,6 +50,15 @@
 		<span class="status" class:visited>
 			{visited ? `Visité ${place.visits.length} fois` : 'À visiter'}
 		</span>
+		{#if place.averageRating !== null}
+			<span
+				class="average"
+				aria-label="Note moyenne : {describeRating(Math.round(place.averageRating))}"
+			>
+				★ {(place.averageRating / 2).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} / 5
+				<small>({place.ratingCount} note{place.ratingCount > 1 ? 's' : ''})</small>
+			</span>
+		{/if}
 	</div>
 
 	{#if place.address}
@@ -57,9 +75,14 @@
 	</p>
 
 	<section>
-		<h2>Visites</h2>
+		<div class="section-head">
+			<h2>Visites</h2>
+			<a class="add" href={resolve('/places/[id=integer]/visits/new', { id: place.id })}>
+				+ Ajouter une visite
+			</a>
+		</div>
 		{#if place.visits.length === 0}
-			<p class="muted">Pas encore de visite. L'ajout de visites arrive bientôt.</p>
+			<p class="muted">Pas encore de visite.</p>
 		{:else}
 			<ul class="visits">
 				{#each place.visits as visit (visit.id)}
@@ -72,8 +95,31 @@
 								</span>
 							{/if}
 						</div>
-						{#if visit.comment}<p>{visit.comment}</p>{/if}
-						<small class="muted">par {visit.createdBy}</small>
+						{#if visit.comment}<p class="comment">{visit.comment}</p>{/if}
+						{#if visit.photos.length > 0}
+							<div class="thumbs">
+								{#each visit.photos as photo (photo.id)}
+									<button
+										type="button"
+										onclick={() => openPhoto(photo.id)}
+										aria-label="Voir la photo en grand"
+									>
+										<img src="/photos/{photo.id}/thumb" alt="" loading="lazy" />
+									</button>
+								{/each}
+							</div>
+						{/if}
+						<div class="visit-foot">
+							<small class="muted">par {visit.createdBy}</small>
+							<a
+								href={resolve('/places/[id=integer]/visits/[visitId=integer]/edit', {
+									id: place.id,
+									visitId: visit.id
+								})}
+							>
+								Modifier
+							</a>
+						</div>
 					</li>
 				{/each}
 			</ul>
@@ -96,6 +142,8 @@
 		</form>
 	</div>
 </main>
+
+<PhotoViewer photos={allPhotos} bind:index={viewerIndex} />
 
 <style>
 	main {
@@ -126,6 +174,68 @@
 
 	.status {
 		background: #f1f1f1;
+	}
+
+	.average {
+		padding: 0.25rem 0.65rem;
+		border-radius: 999px;
+		background: #fff4d6;
+		color: #8a5a00;
+		font-size: 0.9rem;
+	}
+
+	.section-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.5rem;
+		margin-bottom: 0.5rem;
+	}
+
+	.section-head h2 {
+		margin: 0;
+	}
+
+	.add {
+		color: var(--color-primary);
+		font-weight: 600;
+	}
+
+	.comment {
+		white-space: pre-line;
+	}
+
+	.thumbs {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+		gap: 0.4rem;
+		margin: 0.5rem 0;
+	}
+
+	.thumbs button {
+		padding: 0;
+		border: none;
+		background: none;
+		cursor: zoom-in;
+	}
+
+	.thumbs img {
+		display: block;
+		width: 100%;
+		aspect-ratio: 1;
+		object-fit: cover;
+		border-radius: 0.4rem;
+	}
+
+	.visit-foot {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+	}
+
+	.visit-foot a {
+		color: var(--color-primary);
+		font-size: 0.9rem;
 	}
 
 	.status.visited {

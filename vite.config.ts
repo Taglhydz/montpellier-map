@@ -14,6 +14,11 @@ export default defineConfig({
 			adapter: adapter()
 		})
 	],
+	// Libraries imported only with import(): without this, Vite discovers them in the middle of a
+	// test run, re-optimizes and reloads the browser, which fails the tests running at that moment.
+	optimizeDeps: {
+		include: ['leaflet', 'exifr']
+	},
 	test: {
 		expect: { requireAssertions: true },
 		projects: [
