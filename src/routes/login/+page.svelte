@@ -4,6 +4,7 @@
 
 	let { form }: PageProps = $props();
 	let submitting = $state(false);
+	let passwordInput: HTMLInputElement;
 </script>
 
 <svelte:head>
@@ -17,9 +18,14 @@
 		method="POST"
 		use:enhance={() => {
 			submitting = true;
-			return async ({ update }) => {
+			return async ({ update, result }) => {
 				await update();
 				submitting = false;
+				// After a failure, the password is cleared and focused, ready to be typed again.
+				if (result.type === 'failure') {
+					passwordInput.value = '';
+					passwordInput.focus();
+				}
 			};
 		}}
 	>
@@ -37,7 +43,13 @@
 
 		<label>
 			Mot de passe
-			<input name="password" type="password" autocomplete="current-password" required />
+			<input
+				name="password"
+				type="password"
+				autocomplete="current-password"
+				required
+				bind:this={passwordInput}
+			/>
 		</label>
 
 		{#if form?.message}
