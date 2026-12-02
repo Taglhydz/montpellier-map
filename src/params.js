@@ -8,5 +8,12 @@ import { defineParams } from '@sveltejs/kit/params';
  */
 export const params = defineParams({
 	/** @param {string} param */
-	integer: (param) => (/^[1-9]\d{0,9}$/.test(param) ? Number(param) : undefined)
+	integer: (param) => (/^[1-9]\d{0,9}$/.test(param) ? Number(param) : undefined),
+
+	/**
+	 * Size of a photo in its URL: `/photos/12/thumb` or `/photos/12/full`.
+	 * @param {string} param
+	 * @returns {'thumb' | 'full' | undefined}
+	 */
+	photoSize: (param) => (param === 'thumb' || param === 'full' ? param : undefined)
 });

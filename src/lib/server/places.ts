@@ -1,7 +1,15 @@
-import { asc, count, desc, eq } from 'drizzle-orm';
+import { asc, avg, count, desc, eq, inArray } from 'drizzle-orm';
 import type { MapPlace } from '../map/types.ts';
 import type { Db } from './db/client.ts';
-import { categories, places, users, visits, type Category } from './db/schema.ts';
+import {
+	categories,
+	photos,
+	places,
+	users,
+	visits,
+	type Category,
+	type Photo
+} from './db/schema.ts';
 import type { PlaceInput } from './place-input.ts';
 
 export type PlaceDetails = {
@@ -13,12 +21,16 @@ export type PlaceDetails = {
 	category: Category;
 	createdBy: string;
 	createdAt: Date;
+	/** Average of the rated visits (1–10 half-stars), null if none is rated. */
+	averageRating: number | null;
+	ratingCount: number;
 	visits: {
 		id: number;
 		date: string;
 		rating: number | null;
 		comment: string | null;
 		createdBy: string;
+		photos: Pick<Photo, 'id' | 'width' | 'height'>[];
 	}[];
 };
 
@@ -77,6 +89,32 @@ export function getPlace(db: Db, id: number): PlaceDetails | null {
 		.orderBy(desc(visits.date), desc(visits.id))
 		.all();
 
+	const visitPhotos =
+		placeVisits.length === 0
+			? []
+			: db
+					.select({
+						id: photos.id,
+						visitId: photos.visitId,
+						width: photos.width,
+						height: photos.height
+					})
+					.from(photos)
+					.where(
+						inArray(
+							photos.visitId,
+							placeVisits.map((visit) => visit.id)
+						)
+					)
+					.orderBy(asc(photos.takenAt), asc(photos.id))
+					.all();
+
+	const ratings = db
+		.select({ average: avg(visits.rating), count: count(visits.rating) })
+		.from(visits)
+		.where(eq(visits.placeId, id))
+		.get();
+
 	const { place, category, createdBy } = row;
 	return {
 		id: place.id,
@@ -87,7 +125,14 @@ export function getPlace(db: Db, id: number): PlaceDetails | null {
 		category,
 		createdBy,
 		createdAt: place.createdAt,
-		visits: placeVisits
+		averageRating: ratings?.average == null ? null : Number(ratings.average),
+		ratingCount: ratings?.count ?? 0,
+		visits: placeVisits.map((visit) => ({
+			...visit,
+			photos: visitPhotos
+				.filter((photo) => photo.visitId === visit.id)
+				.map(({ id: photoId, width, height }) => ({ id: photoId, width, height }))
+		}))
 	};
 }
 
@@ -105,7 +150,20 @@ export function updatePlace(db: Db, id: number, input: PlaceInput): boolean {
 	return db.update(places).set(input).where(eq(places.id, id)).run().changes > 0;
 }
 
-/** Deletes a place with its visits and their photos (cascade). Returns false if it did not exist. */
-export function deletePlace(db: Db, id: number): boolean {
-	return db.delete(places).where(eq(places.id, id)).run().changes > 0;
+/**
+ * Deletes a place with its visits and their photos (cascade).
+ * Returns the file names of the deleted photos (to remove from disk), or null if it did not exist.
+ */
+export function deletePlace(db: Db, id: number): string[] | null {
+	return db.transaction((tx) => {
+		const filenames = tx
+			.select({ filename: photos.filename })
+			.from(photos)
+			.innerJoin(visits, eq(photos.visitId, visits.id))
+			.where(eq(visits.placeId, id))
+			.all()
+			.map((photo) => photo.filename);
+		const deleted = tx.delete(places).where(eq(places.id, id)).run();
+		return deleted.changes > 0 ? filenames : null;
+	});
 }
