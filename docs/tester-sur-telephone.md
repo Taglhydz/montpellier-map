@@ -15,14 +15,19 @@ Personne d'autre que les appareils de ton compte Tailscale ne peut ouvrir l'adre
 3. Dans la console d'administration Tailscale (<https://login.tailscale.com/admin/dns>) :
    - activer **MagicDNS** ;
    - activer **HTTPS Certificates**.
-4. Récupérer le nom du PC dans le réseau Tailscale :
+4. Récupérer le **nom complet** du PC dans le réseau Tailscale. `tailscale status` n'affiche que
+   le nom court (`pc-fixe`) ; le nom complet est dans la sortie JSON :
 
-   ```sh
-   tailscale status
+   ```powershell
+   (tailscale status --json | ConvertFrom-Json).Self.DNSName
    ```
 
-   Le nom complet ressemble à `pc-fixe.tail1234.ts.net` (il est aussi affiché sur la page DNS de
-   la console).
+   Il ressemble à `pc-fixe.tail1234.ts.net.` (sans le point final pour la suite). On le trouve
+   aussi sur <https://login.tailscale.com/admin/machines>, en cliquant sur la machine.
+
+   > Si `tailscale` n'est pas reconnu, le terminal a été ouvert avant l'installation : le fermer
+   > et en rouvrir un (ou redémarrer VS Code). Sinon, utiliser le chemin complet :
+   > `& "C:\Program Files\Tailscale\tailscale.exe" status`.
 
 ## 2. Configurer et lancer l'app
 
