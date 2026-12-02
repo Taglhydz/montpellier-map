@@ -20,7 +20,7 @@ commentaire, et une liste d'endroits à visiter.
 
 - **SvelteKit** (Svelte 5) + TypeScript
 - **SQLite** + Drizzle ORM
-- **Leaflet** + OpenStreetMap, **Base Adresse Nationale** pour les adresses
+- **Leaflet** + OpenStreetMap ; adresses et lieux nommés via le géocodage de la **Géoplateforme IGN** (Base Adresse Nationale)
 - **sharp** pour le traitement des photos
 - **Docker**, **GitHub Actions**, image publiée sur GHCR
 - Hébergement auto-géré, accès privé via **Tailscale**

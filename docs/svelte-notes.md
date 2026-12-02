@@ -111,11 +111,11 @@ La clé `(place.id)` dans `#each` aide Svelte à suivre chaque élément quand l
 
 L'arborescence de `src/routes/` définit les URL :
 
-| Fichier                               | URL          |
-| ------------------------------------- | ------------ |
-| `src/routes/+page.svelte`             | `/`          |
-| `src/routes/login/+page.svelte`       | `/login`     |
-| `src/routes/places/[id]/+page.svelte` | `/places/42` |
+| Fichier                                       | URL                                            |
+| --------------------------------------------- | ---------------------------------------------- |
+| `src/routes/+page.svelte`                     | `/`                                            |
+| `src/routes/login/+page.svelte`               | `/login`                                       |
+| `src/routes/places/[id=integer]/+page.svelte` | `/places/42` (voir « Paramètres d'URL typés ») |
 
 Le préfixe `+` marque les fichiers spéciaux de SvelteKit. Les autres fichiers du dossier (comme
 un test `page.svelte.spec.ts`) ne créent pas de route.
@@ -238,6 +238,83 @@ partie de l'app pour l'analyser. On s'en sert pour ne pas toucher à la base pen
 
 `#lib/...` pointe vers `src/lib/...` (défini dans `package.json`, champ `imports`). Exemple :
 `import { ZONE_CENTER } from '#lib/zone.ts';` (l'extension est obligatoire)
+
+## Formulaires et routes des lieux
+
+Exemples réels : [src/routes/places/](../src/routes/places/) et
+[src/lib/components/PlaceForm.svelte](../src/lib/components/PlaceForm.svelte).
+
+### Paramètres d'URL typés : `[id=integer]` (SvelteKit 3)
+
+Le dossier `src/routes/places/[id=integer]/` répond à `/places/42`. Le `=integer` renvoie au
+« matcher » déclaré dans [src/params.js](../src/params.js) avec `defineParams` : il refuse tout ce
+qui n'est pas un entier positif (`/places/abc` donne une 404 sans exécuter le moindre code) et
+**convertit** la valeur, donc `params.id` est directement un `number` dans `load` et les actions.
+
+> Ce fichier est en JavaScript (types en JSDoc) : SvelteKit le charge avec Node pendant le build,
+> et Node ne lit le TypeScript tout seul qu'à partir de la version 22.18.
+
+### `resolve()` : des liens vérifiés par TypeScript
+
+```svelte
+<a href={resolve('/places/[id=integer]/edit', { id: place.id })}>Modifier</a>
+```
+
+`resolve` (de `$app/paths`) construit l'URL à partir de l'**identifiant de la route** : une faute
+de frappe dans le chemin ou un paramètre oublié devient une erreur de type. La règle ESLint
+`svelte/no-navigation-without-resolve` l'impose pour tous les liens internes.
+
+### Plusieurs actions sur une page
+
+`+page.server.ts` peut exporter des actions nommées (`delete: …`), appelées avec
+`<form method="POST" action="?/delete">`. Dans `use:enhance`, la fonction reçoit `cancel` : on
+s'en sert pour demander confirmation avant la suppression.
+
+### `$bindable` : une prop modifiable par l'enfant
+
+Le sélecteur d'emplacement déclare `position = $bindable(null)`. Le parent écrit
+`<LocationPicker bind:position />` : quand l'enfant change `position` (clic sur la carte,
+recherche…), la variable du parent change aussi. Sans `$bindable`, une prop est en lecture seule.
+
+### Un `$derived` que l'on peut écraser
+
+```ts
+let shown = $derived({ ...errors }); // recalculé quand le serveur renvoie de nouvelles erreurs
+function clearError(field) {
+	shown = { ...shown, [field]: undefined }; // …mais modifiable localement (Svelte ≥ 5.25)
+}
+```
+
+C'est ce qui fait disparaître le message d'erreur d'un champ dès qu'on le corrige.
+
+### Garder la saisie après une erreur
+
+Quand l'action renvoie `fail(400, { errors, values })`, `use:enhance` appelle `update()`, qui
+vide le formulaire par défaut. `update({ reset: false })` garde ce que l'utilisateur a tapé.
+Sans JavaScript, la page est rechargée et `values` sert à re-remplir les champs.
+
+### Labels et erreurs accessibles
+
+Le message d'erreur est **à côté** du `<label>`, pas dedans (sinon il fait partie du nom du champ
+lu par les lecteurs d'écran), et relié au champ par `aria-describedby`. Les tests cherchent les
+champs comme un utilisateur : `page.getByRole('textbox', { name: 'Nom' })`.
+
+### La page d'erreur : `+error.svelte`
+
+[src/routes/+error.svelte](../src/routes/+error.svelte) s'affiche quand un `load` appelle
+`error(404, '…')` ou quand aucune route ne correspond. Elle lit le statut et le message dans
+`page` (de `$app/state`, l'équivalent réactif de l'ancien store `$page`).
+
+### Appeler une API externe depuis le navigateur
+
+La recherche d'adresse ([src/lib/geocoding.ts](../src/lib/geocoding.ts)) interroge directement la
+Géoplateforme de l'IGN. Deux réflexes dans
+[LocationPicker.svelte](../src/lib/components/LocationPicker.svelte) :
+
+- **attendre** 300 ms après la dernière frappe avant de chercher (un `setTimeout` dans un
+  `$effect`, annulé par la fonction de nettoyage si on tape à nouveau) ;
+- **annuler** la requête précédente avec un `AbortController`, pour qu'une réponse lente
+  n'écrase pas une plus récente.
 
 ## Intégrer une bibliothèque JS : la carte Leaflet
 
