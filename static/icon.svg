@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<title>Montpellier Map</title>
+	<!-- Sky / sea background -->
+	<rect width="512" height="512" fill="#1f6f8b" />
+	<!-- Sun -->
+	<circle cx="352" cy="168" r="56" fill="#f2a541" />
+	<!-- Waves (the Mediterranean, Palavas) -->
+	<path
+		d="M0 372c43 0 43-24 85-24s43 24 86 24 42-24 85-24 43 24 85 24 43-24 86-24 42 24 85 24v140H0z"
+		fill="#4fa3c0"
+	/>
+	<path
+		d="M0 420c43 0 43-24 85-24s43 24 86 24 42-24 85-24 43 24 85 24 43-24 86-24 42 24 85 24v92H0z"
+		fill="#8fd0e3"
+	/>
+	<!-- Map pin, kept inside the central "safe zone" used by maskable icons -->
+	<path
+		d="M216 112c-53 0-96 42-96 94 0 70 96 170 96 170s96-100 96-170c0-52-43-94-96-94z"
+		fill="#ffffff"
+	/>
+	<circle cx="216" cy="206" r="36" fill="#e4572e" />
+</svg>
