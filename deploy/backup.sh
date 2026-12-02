@@ -16,8 +16,10 @@ mkdir -p "$BACKUPS"
 # 1. Consistent copy of the database, made by the app's container while it keeps running.
 docker compose exec -T app node scripts/backup-db.ts "/data/backups/db-$STAMP.db"
 
-# 2. One archive with that copy and the photos.
-tar -czf "$BACKUPS/montpellier-map-$STAMP.tar.gz" -C data "backups/db-$STAMP.db" uploads
+# 2. One archive with that copy and the photos (the photo folder appears with the first photo).
+contents=("backups/db-$STAMP.db")
+if [ -d data/uploads ]; then contents+=(uploads); fi
+tar -czf "$BACKUPS/montpellier-map-$STAMP.tar.gz" -C data "${contents[@]}"
 rm -f "$BACKUPS/db-$STAMP.db"
 
 # 3. Rotation.
