@@ -58,6 +58,19 @@ toutes seules au lancement du serveur. Les chemins se règlent dans `.env` (voir
 | `npm run db:migrate`  | Applique les migrations à la main                             |
 | `npm run db:studio`   | Ouvre Drizzle Studio pour explorer la base dans le navigateur |
 
+### Comptes
+
+Il n'y a pas d'inscription publique : toutes les pages demandent d'être connecté, et les comptes
+se créent en ligne de commande.
+
+```sh
+npm run user:create   # demande l'identifiant, le nom affiché et le mot de passe (masqué)
+```
+
+Les mots de passe sont hachés avec Argon2id. La session est un jeton aléatoire stocké dans un
+cookie `HttpOnly` ; la base n'en garde que l'empreinte SHA-256. Après 5 échecs de connexion en
+15 minutes, un identifiant est bloqué temporairement.
+
 Le mémo Svelte du projet est dans [docs/svelte-notes.md](docs/svelte-notes.md).
 
 ## Licence

@@ -147,17 +147,71 @@ La page reçoit ces données avec `let { data } = $props();`. SvelteKit génère
 ### Form actions : envoyer un formulaire
 
 Un `<form method="POST">` classique, traité par une fonction `actions` dans `+page.server.ts`.
-Ça marche même sans JavaScript, et `use:enhance` l'améliore (pas de rechargement de page).
+Ça marche même sans JavaScript. Exemple réel : la connexion
+([src/routes/login/+page.server.ts](../src/routes/login/+page.server.ts)).
+
+```ts
+export const actions: Actions = {
+	default: async ({ request, cookies }) => {
+		const form = await request.formData();
+		// …
+		if (!user) return fail(400, { username, message: 'Identifiant ou mot de passe incorrect.' });
+		redirect(303, '/');
+	}
+};
+```
+
+- `fail(status, données)` renvoie une erreur **sans quitter la page**. La page reçoit ces données
+  dans la prop `form` (`let { form }: PageProps = $props()`) et peut afficher `form.message` ou
+  re-remplir le champ `username`.
+- `redirect(303, '/')` redirige après un succès. Pas besoin de `throw` : depuis SvelteKit 2,
+  `redirect()` et `error()` interrompent la fonction tout seuls.
+- `use:enhance` (importé de `$app/forms`) améliore le formulaire quand JavaScript est là : envoi
+  en arrière-plan, sans rechargement de page. On peut lui passer une fonction pour réagir avant
+  et après l'envoi (ici, afficher « Connexion… » sur le bouton).
+- SvelteKit refuse les formulaires envoyés depuis un autre site (vérification de l'en-tête
+  `Origin`) : c'est une protection CSRF intégrée.
+
+> `use:xxx` est une **action Svelte** : une fonction appelée avec l'élément HTML quand il est
+> affiché. Rien à voir avec les form actions, malgré le nom.
+
+### `+server.ts` : une route sans page
+
+Un fichier `+server.ts` exporte des fonctions nommées comme les méthodes HTTP (`GET`, `POST`…).
+Exemple : [src/routes/logout/+server.ts](../src/routes/logout/+server.ts) répond au
+`<form method="POST" action="/logout">` du bouton « Se déconnecter ».
+
+### Données communes à toutes les pages : `+layout.server.ts`
+
+Le `load` de [src/routes/+layout.server.ts](../src/routes/+layout.server.ts) renvoie
+`{ user }`. Ces données sont fusionnées avec celles de chaque page : toute page y accède par
+`data.user`.
+
+### Les types générés (`./$types`)
+
+SvelteKit génère des types pour chaque route : `PageProps`, `PageServerLoad`, `Actions`,
+`RequestHandler`, `LayoutServerLoad`… On les importe depuis `./$types`, et TypeScript sait
+exactement ce que contient `data` ou `form`. Dans SvelteKit 3, les props d'une page sont
+`data`, `form` et `params` : un test qui affiche une page doit fournir `params: {}`.
 
 ### Côté serveur uniquement
 
 - `src/lib/server/` : tout ce qui est dedans ne peut **jamais** être importé côté client
   (SvelteKit refuse le build). C'est là qu'est la base de données
-  ([src/lib/server/db/](../src/lib/server/db/)), et qu'on mettra l'authentification.
-- `src/hooks.server.ts` : les « hooks » du serveur.
-  - `init` s'exécute **une fois**, au démarrage du serveur. On y applique les migrations de la
-    base ([src/hooks.server.ts](../src/hooks.server.ts)).
-  - `handle` s'exécutera à **chaque requête** (on y vérifiera la session en phase 3).
+  ([src/lib/server/db/](../src/lib/server/db/)) et l'authentification
+  ([src/lib/server/auth/](../src/lib/server/auth/)).
+- `src/hooks.server.ts` : les « hooks » du serveur
+  ([src/hooks.server.ts](../src/hooks.server.ts)).
+  - `init` s'exécute **une fois**, au démarrage du serveur. On y applique les migrations.
+  - `handle` s'exécute à **chaque requête**, avant la page. Il lit le cookie de session, retrouve
+    l'utilisateur et le range dans `event.locals.user`. Sans utilisateur, il redirige vers
+    `/login` (sauf pour les pages publiques).
+
+### `locals` : des données attachées à la requête
+
+`event.locals` est un objet propre à chaque requête, rempli par `handle` et lisible ensuite dans
+tous les `load`, actions et `+server.ts` (`({ locals }) => locals.user`). Son type se déclare dans
+[src/app.d.ts](../src/app.d.ts), interface `App.Locals`.
 
 ### Variables d'environnement (SvelteKit 3)
 
