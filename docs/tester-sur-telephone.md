@@ -69,7 +69,11 @@ Tailscale doit être actif sur le téléphone. Ouvrir l'adresse HTTPS, se connec
   par Safari.
 
 L'icône apparaît sur l'écran d'accueil ; l'app s'ouvre en plein écran, sans barre d'adresse.
-Pour voir la page hors ligne : couper le Wi-Fi et les données, puis rouvrir l'app.
+
+Pour tester le mode hors ligne : consulter la carte et quelques fiches, couper le Wi-Fi et les
+données, puis rouvrir l'app. Les pages déjà vues s'affichent (avec un bandeau « Hors ligne ») ;
+une page jamais ouverte affiche « Pas de connexion ». Après une déconnexion, plus aucune page
+privée n'est lisible hors ligne.
 
 ## 4. Arrêter
 

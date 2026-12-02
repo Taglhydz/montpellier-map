@@ -465,9 +465,9 @@ remplacées par une image vide, et `navigator.geolocation` par une fausse positi
   les icônes et les couleurs de l'app installée. `display: standalone` l'ouvre sans barre
   d'adresse. iOS en ignore une partie, d'où les balises `apple-*` dans
   [src/app.html](../src/app.html).
-- Le **service worker** est un script qui tourne à part de la page, même quand elle est fermée,
-  et qui intercepte ses requêtes. SvelteKit l'enregistre tout seul s'il existe un dossier
-  [src/service-worker/](../src/service-worker/index.ts).
+- Le **service worker** ([src/service-worker/index.ts](../src/service-worker/index.ts)) est un
+  script qui tourne à part de la page, même quand elle est fermée, et qui intercepte ses
+  requêtes. SvelteKit l'enregistre tout seul s'il existe un dossier `src/service-worker/`.
 - Il reçoit trois événements : `install` (on remplit le cache), `activate` (on supprime les
   anciens caches) et `fetch` (on décide, pour chaque requête, cache ou réseau).
 - SvelteKit 3 fournit la liste des fichiers à mettre en cache via `$app/manifest`
@@ -475,6 +475,23 @@ remplacées par une image vide, et `navigator.geolocation` par une fausse positi
   et `self` déjà typé via `$app/service-worker`. Le service worker a son propre `tsconfig.json`,
   car il ne s'exécute pas dans une page (pas de `document`, pas de `window`).
 - `%sveltekit.assets%` dans `app.html` est remplacé par le chemin du dossier `static/`.
+
+### Les stratégies de cache
+
+| Requête                             | Stratégie                                  | Pourquoi                                                 |
+| ----------------------------------- | ------------------------------------------ | -------------------------------------------------------- |
+| Code de l'app, icônes               | Cache d'abord, rempli à l'installation     | Ne change jamais au sein d'une version.                  |
+| Pages et `__data.json`              | Réseau d'abord, dernière copie en secours  | Données toujours fraîches, mais consultables hors ligne. |
+| Photos                              | Cache d'abord (300 au plus)                | Une photo ne change jamais.                              |
+| Formulaires (POST), tuiles de carte | Rien : le navigateur fait comme d'habitude | Pas de sens hors ligne / pas notre serveur.              |
+
+Quand SvelteKit navigue côté client, il ne télécharge pas la page HTML mais ses données :
+`/places/3/__data.json`. Les deux sont mises en cache, sinon la navigation hors ligne échouerait.
+Les décisions sont des fonctions pures dans [src/lib/offline.ts](../src/lib/offline.ts), testées
+sans navigateur.
+
+**Vie privée** : dès que la page de connexion apparaît (déconnexion, session expirée), le service
+worker efface les copies des pages et des photos.
 
 ## Tests
 
