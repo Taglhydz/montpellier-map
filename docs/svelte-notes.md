@@ -360,6 +360,47 @@ choisissant une photo, la visionneuse la remet à `null` en se fermant.
 lit le fichier WebP et le renvoie dans une `Response`. Contrairement au dossier `static/`, cette
 route passe par `hooks.server.ts` : les photos ne sont visibles qu'une fois connecté.
 
+## Filtres dans l'URL
+
+Exemples réels : [src/lib/filters.ts](../src/lib/filters.ts),
+[FilterBar.svelte](../src/lib/components/FilterBar.svelte), [src/routes/+page.server.ts](../src/routes/+page.server.ts).
+
+### L'URL comme source de vérité
+
+Les filtres ne sont pas dans un `$state` : ils sont dans l'URL (`/?q=plage&statut=a-visiter`).
+Le `load` du serveur lit `url.searchParams`, filtre, et renvoie les lieux. SvelteKit relance ce
+`load` à chaque changement de l'URL. Résultat : une vue filtrée se met en favori, se partage, le
+bouton « Retour » fonctionne, et tout marche sans JavaScript (un `<form method="GET">` classique).
+
+### Naviguer sans recharger : `goto`
+
+Avec JavaScript, le formulaire n'est pas envoyé « à l'ancienne » : on reconstruit l'URL et on
+appelle `goto('?…', { replace: true, reset: false })` (de `$app/navigation`).
+
+- `replace: true` remplace l'entrée de l'historique au lieu d'en ajouter une par lettre tapée ;
+- `reset: false` garde la position de défilement et le focus : le curseur reste dans le champ de
+  recherche pendant que la carte se met à jour.
+
+> SvelteKit 2 utilisait `replaceState`, `keepFocus` et `noScroll` ; SvelteKit 3 les remplace par
+> `replace` et `reset`.
+
+### Des champs cachés mais envoyés
+
+Le panneau des filtres est masqué avec l'attribut `hidden`, pas retiré avec un `{#if}` : un champ
+masqué fait toujours partie du formulaire, donc chercher un texte garde les cases cochées. Un
+`{#if}` aurait supprimé les champs du DOM, et leurs valeurs avec.
+
+### `page` de `$app/state`
+
+L'en-tête lit `page.url.search` pour que les liens « Carte » et « Liste » gardent les filtres.
+`page` est réactif : quand l'URL change, les liens se mettent à jour.
+
+### Brancher un plugin Leaflet « à l'ancienne »
+
+Le regroupement des marqueurs (`leaflet.markercluster` 1.5) est un script qui s'accroche à la
+variable globale `L`. On expose donc Leaflet (`globalThis.L = L`) avant de l'importer
+dynamiquement ([src/lib/map/leaflet.ts](../src/lib/map/leaflet.ts)).
+
 ## Intégrer une bibliothèque JS : la carte Leaflet
 
 Exemple réel : [src/lib/components/PlacesMap.svelte](../src/lib/components/PlacesMap.svelte).
