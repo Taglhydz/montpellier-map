@@ -1,0 +1,18 @@
+# Everything Docker does not need to build the image (smaller, faster, no secrets inside).
+node_modules
+build
+.svelte-kit
+.git
+.github
+.vscode
+data
+.env
+.env.*
+!.env.example
+test-results
+playwright-report
+coverage
+docs
+CLAUDE.md
+SUIVI.md
+*.log

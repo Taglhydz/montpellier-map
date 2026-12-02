@@ -1,0 +1,20 @@
+# Montpellier Map on the server. See docs/deploiement.md.
+#
+#   docker compose pull && docker compose up -d     # image published by GitHub Actions
+#   docker compose up -d --build                     # or built on the spot from the source
+
+services:
+  app:
+    image: ghcr.io/tolhaz/montpellier-map:latest
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      # Database + photos + backups, on the server's disk.
+      - ./data:/data
+    ports:
+      # Only reachable from the server itself: `tailscale serve` exposes it in HTTPS.
+      - '127.0.0.1:3000:3000'
+    labels:
+      # Updated automatically by Watchtower when a new image is published.
+      - com.centurylinklabs.watchtower.enable=true
