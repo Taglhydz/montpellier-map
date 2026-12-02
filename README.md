@@ -165,8 +165,6 @@ dans `.env` : voir [`.env.example`](.env.example).
 
 ## Documentation
 
-- [Déployer sur le serveur](docs/deploiement.md) : Docker, Tailscale, sauvegardes, mises à jour
-- [Tester sur un téléphone](docs/tester-sur-telephone.md) depuis le PC de développement
 - [Mémo Svelte 5 / SvelteKit 3](docs/svelte-notes.md) : les notions utilisées dans le projet,
   avec des renvois vers le code
 

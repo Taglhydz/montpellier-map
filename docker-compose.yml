@@ -1,4 +1,4 @@
-# Montpellier Map on the server. See docs/deploiement.md.
+# Montpellier Map on the server, behind `tailscale serve` (HTTPS).
 #
 #   docker compose pull && docker compose up -d     # image published by GitHub Actions
 #   (deploy/update.sh does it automatically, from cron)
