@@ -10,8 +10,11 @@ import {
 import { runMigrations } from '#lib/server/db/client.ts';
 import { db } from '#lib/server/db/index.ts';
 
-/** Pages reachable without being logged in (logout too, so that an expired session can still log out). */
-const PUBLIC_PATHS = new Set(['/login', '/logout']);
+/**
+ * Pages reachable without being logged in: logout too (so that an expired session can still log
+ * out), and the health check used by Docker.
+ */
+const PUBLIC_PATHS = new Set(['/login', '/logout', '/healthz']);
 
 /** Runs once when the server starts, before the first request. */
 export const init: ServerInit = () => {
