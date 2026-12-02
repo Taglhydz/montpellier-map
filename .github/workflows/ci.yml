@@ -28,6 +28,10 @@ jobs:
       # Same as the Docker image: no install script of a dependency runs.
       - run: npm ci --ignore-scripts
 
+      # Generates the route types (./$types) that ESLint and svelte-check need.
+      # npm normally runs it after installing ("prepare"), but not with --ignore-scripts.
+      - run: npx svelte-kit sync
+
       # Chromium for the component tests (Vitest in browser mode).
       - run: npx playwright install --with-deps chromium
 
