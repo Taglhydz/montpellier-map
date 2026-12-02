@@ -9,9 +9,35 @@ import type { MapPlace } from './types.ts';
 
 export type Leaflet = typeof import('leaflet');
 
-/** Leaflet uses `window` as soon as it is imported, so it is loaded on demand. */
+/**
+ * Leaflet uses `window` as soon as it is imported, so it is loaded on demand, with the
+ * clustering plugin. That plugin is an old-style script that extends the global `L` object:
+ * Leaflet must be exposed as `window.L` before it is loaded.
+ */
 export async function loadLeaflet(): Promise<Leaflet> {
-	return (await import('leaflet')).default;
+	const L = (await import('leaflet')).default;
+	(globalThis as { L?: Leaflet }).L = L;
+	await import('leaflet.markercluster');
+	return L;
+}
+
+/**
+ * A layer that groups nearby markers into a bubble showing their count; zooming in splits it.
+ * From zoom 16 (street level), every place has its own marker.
+ */
+export function createClusterLayer(L: Leaflet) {
+	return L.markerClusterGroup({
+		maxClusterRadius: 45,
+		disableClusteringAtZoom: 16,
+		showCoverageOnHover: false,
+		spiderfyOnMaxZoom: false,
+		iconCreateFunction: (cluster) =>
+			L.divIcon({
+				html: `<span class="cluster">${cluster.getChildCount()}</span>`,
+				className: 'cluster-marker',
+				iconSize: [40, 40]
+			})
+	});
 }
 
 /** A map limited to the zone, with the OpenStreetMap tiles and their attribution. */

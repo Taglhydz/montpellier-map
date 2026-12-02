@@ -1,10 +1,12 @@
 <script lang="ts">
 	import 'leaflet/dist/leaflet.css';
+	import 'leaflet.markercluster/dist/MarkerCluster.css';
 	import { resolve } from '$app/paths';
-	import type { LayerGroup, Map as LeafletMap } from 'leaflet';
+	import type { LayerGroup, Map as LeafletMap, MarkerClusterGroup } from 'leaflet';
 	import { onMount } from 'svelte';
 	import { DEFAULT_ZOOM, FIT_MAX_ZOOM, LOCATE_ZOOM, OSM_TILE_URL } from '../map/config.ts';
 	import {
+		createClusterLayer,
 		createZoneMap,
 		getCurrentPosition,
 		loadLeaflet,
@@ -29,7 +31,7 @@
 	// $state: once Leaflet is loaded, the $effect below re-runs and draws the markers.
 	let L = $state<Leaflet>();
 	let map = $state<LeafletMap>();
-	let markersLayer: LayerGroup | undefined;
+	let markersLayer: MarkerClusterGroup | undefined;
 	let positionLayer: LayerGroup | undefined;
 
 	let locating = $state(false);
@@ -57,7 +59,7 @@
 				);
 			}
 
-			markersLayer = leaflet.layerGroup().addTo(instance);
+			markersLayer = createClusterLayer(leaflet).addTo(instance);
 			positionLayer = leaflet.layerGroup().addTo(instance);
 			L = leaflet;
 			map = instance;
@@ -74,16 +76,18 @@
 	$effect(() => {
 		if (!L || !map || !markersLayer) return;
 		markersLayer.clearLayers();
-
-		for (const place of places) {
-			L.marker([place.lat, place.lng], {
-				icon: placeIcon(L, place),
-				title: place.name,
-				alt: place.name
-			})
-				.bindPopup(() => popupContent(place))
-				.addTo(markersLayer);
-		}
+		// addLayers (plural) lets the cluster layer compute the groups once for all the markers.
+		markersLayer.addLayers(
+			places.map((place) =>
+				L!
+					.marker([place.lat, place.lng], {
+						icon: placeIcon(L!, place),
+						title: place.name,
+						alt: place.name
+					})
+					.bindPopup(() => popupContent(place))
+			)
+		);
 	});
 
 	/** Popup built with DOM nodes and textContent: a place name can never inject HTML. */
@@ -223,6 +227,24 @@
 		transform: rotate(45deg);
 		font-size: 18px;
 		line-height: 1;
+	}
+
+	.map :global(.cluster-marker) {
+		background: none;
+		border: none;
+	}
+
+	.map :global(.cluster) {
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		border: 3px solid white;
+		border-radius: 50%;
+		background: var(--color-primary);
+		color: white;
+		font-weight: 700;
+		box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
 	}
 
 	.map :global(.place-popup) {
