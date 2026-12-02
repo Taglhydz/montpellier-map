@@ -1,4 +1,4 @@
-import { asc, avg, count, desc, eq, inArray } from 'drizzle-orm';
+import { asc, avg, count, desc, eq, inArray, max } from 'drizzle-orm';
 import type { MapPlace } from '../map/types.ts';
 import type { Db } from './db/client.ts';
 import {
@@ -34,23 +34,38 @@ export type PlaceDetails = {
 	}[];
 };
 
-/** Every place with its category and number of visits, sorted by name. */
+/** Every place with its category, number of visits, average rating and last visit, by name. */
 export function listMapPlaces(db: Db): MapPlace[] {
-	return db
-		.select({
-			id: places.id,
-			name: places.name,
-			lat: places.lat,
-			lng: places.lng,
-			category: { name: categories.name, icon: categories.icon, color: categories.color },
-			visitCount: count(visits.id)
-		})
-		.from(places)
-		.innerJoin(categories, eq(places.categoryId, categories.id))
-		.leftJoin(visits, eq(visits.placeId, places.id))
-		.groupBy(places.id)
-		.orderBy(asc(places.name))
-		.all();
+	return (
+		db
+			.select({
+				id: places.id,
+				name: places.name,
+				lat: places.lat,
+				lng: places.lng,
+				address: places.address,
+				category: {
+					id: categories.id,
+					name: categories.name,
+					icon: categories.icon,
+					color: categories.color
+				},
+				visitCount: count(visits.id),
+				averageRating: avg(visits.rating),
+				lastVisit: max(visits.date)
+			})
+			.from(places)
+			.innerJoin(categories, eq(places.categoryId, categories.id))
+			.leftJoin(visits, eq(visits.placeId, places.id))
+			.groupBy(places.id)
+			.orderBy(asc(places.name))
+			.all()
+			// SQLite's AVG() comes back as a string through Drizzle: turn it into a number.
+			.map((place) => ({
+				...place,
+				averageRating: place.averageRating === null ? null : Number(place.averageRating)
+			}))
+	);
 }
 
 export function listCategories(db: Db): Category[] {

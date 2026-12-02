@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import AppHeader from '#lib/components/AppHeader.svelte';
+	import FilterBar from '#lib/components/FilterBar.svelte';
 	import PlacesMap from '#lib/components/PlacesMap.svelte';
 	import type { PageProps } from './$types';
 
@@ -11,20 +13,16 @@
 </svelte:head>
 
 <div class="screen">
-	<header class="topbar">
-		<h1>Montpellier Map</h1>
-		{#if data.user}
-			<form method="POST" action="/logout">
-				<button title="Se déconnecter">{data.user.displayName} · Se déconnecter</button>
-			</form>
-		{/if}
-	</header>
+	<AppHeader view="map" user={data.user} />
+	<FilterBar filters={data.filters} categories={data.categories} resultCount={data.places.length} />
 
 	<main class="map">
 		<PlacesMap places={data.places} />
 
-		{#if data.places.length === 0}
-			<p class="empty">Aucun lieu pour l'instant : ajoute le premier !</p>
+		{#if data.total === 0}
+			<p class="notice">Aucun lieu pour l'instant : ajoute le premier !</p>
+		{:else if data.places.length === 0}
+			<p class="notice">Aucun lieu ne correspond à ces filtres.</p>
 		{/if}
 
 		<a class="add" href={resolve('/places/new')}>+ Ajouter un lieu</a>
@@ -34,35 +32,9 @@
 <style>
 	.screen {
 		display: grid;
-		grid-template-rows: auto 1fr;
+		grid-template-rows: auto auto 1fr;
 		/* dvh = the visible height on mobile, without the browser bars. */
 		height: 100dvh;
-	}
-
-	.topbar {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.5rem;
-		padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.5rem;
-		background: var(--color-primary);
-		color: white;
-	}
-
-	h1 {
-		margin: 0;
-		font-size: 1.1rem;
-	}
-
-	.topbar button {
-		font: inherit;
-		font-size: 0.85rem;
-		padding: 0.3rem 0.6rem;
-		border: 1px solid rgb(255 255 255 / 0.6);
-		border-radius: 999px;
-		background: none;
-		color: white;
-		cursor: pointer;
 	}
 
 	.map {
@@ -70,7 +42,7 @@
 		min-height: 0;
 	}
 
-	.empty {
+	.notice {
 		position: absolute;
 		top: 1rem;
 		left: 50%;

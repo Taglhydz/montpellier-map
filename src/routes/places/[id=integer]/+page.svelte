@@ -19,8 +19,11 @@
 		name: place.name,
 		lat: place.lat,
 		lng: place.lng,
+		address: place.address,
 		category: place.category,
-		visitCount: place.visits.length
+		visitCount: place.visits.length,
+		averageRating: place.averageRating,
+		lastVisit: place.visits[0]?.date ?? null
 	});
 	// All the photos of the place, in the order of the page: the viewer goes from one to the next.
 	let allPhotos = $derived(place.visits.flatMap((visit) => visit.photos));
