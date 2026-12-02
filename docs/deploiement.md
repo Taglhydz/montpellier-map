@@ -111,16 +111,28 @@ sudo chown -R 1000:1000 data
 docker compose up -d
 ```
 
-## 7. Mettre à jour
+## 7. Mises à jour automatiques
 
-Avec la phase 10 (CI/CD), c'est automatique : chaque push sur `main` publie une nouvelle image,
-et Watchtower l'installe. À la main :
+À chaque push sur `main`, GitHub Actions teste le code puis publie une nouvelle image sur
+`ghcr.io/tolhaz/montpellier-map`. Sur le serveur, [`deploy/update.sh`](../deploy/update.sh),
+lancé par cron, récupère l'image et ne redémarre le conteneur que si elle a changé :
 
 ```sh
-cd /opt/montpellier-map
-git pull                      # docker-compose.yml, scripts de sauvegarde
-docker compose pull && docker compose up -d
+crontab -e                             # puis ajouter :
+*/10 * * * * /opt/montpellier-map/deploy/update.sh >> /opt/montpellier-map/data/update.log 2>&1
 ```
+
+> **Une seule fois, sur GitHub** : une image publiée sur GHCR est privée par défaut. Pour que le
+> serveur puisse la télécharger sans mot de passe : profil GitHub → **Packages** →
+> `montpellier-map` → **Package settings** → **Change visibility** → **Public** (le code est
+> déjà public, l'image ne contient aucune donnée).
+
+> Pourquoi pas Watchtower ? Le projet a été archivé (plus maintenu) fin 2025, et il demande
+> l'accès au socket Docker, qui équivaut à un accès root au serveur. Un script et une ligne de
+> cron font la même chose ici.
+
+Pour mettre à jour aussi le `docker-compose.yml` et les scripts : `git pull` dans
+`/opt/montpellier-map`.
 
 ## Dépannage
 

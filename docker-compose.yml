@@ -1,6 +1,7 @@
 # Montpellier Map on the server. See docs/deploiement.md.
 #
 #   docker compose pull && docker compose up -d     # image published by GitHub Actions
+#   (deploy/update.sh does it automatically, from cron)
 #   docker compose up -d --build                     # or built on the spot from the source
 
 services:
@@ -15,6 +16,3 @@ services:
     ports:
       # Only reachable from the server itself: `tailscale serve` exposes it in HTTPS.
       - '127.0.0.1:3000:3000'
-    labels:
-      # Updated automatically by Watchtower when a new image is published.
-      - com.centurylinklabs.watchtower.enable=true

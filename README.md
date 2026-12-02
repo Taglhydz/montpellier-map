@@ -1,5 +1,7 @@
 # Montpellier Map
 
+[![CI](https://github.com/Tolhaz/montpellier-map/actions/workflows/ci.yml/badge.svg)](https://github.com/Tolhaz/montpellier-map/actions/workflows/ci.yml)
+
 Application web progressive (PWA) pour garder une trace des lieux qu'on découvre à Montpellier et
 dans ses environs : position sur une carte, adresse, catégorie, photos, visites datées avec note et
 commentaire, et une liste d'endroits à visiter.
@@ -94,6 +96,14 @@ Une image Docker (Node 24, utilisateur non root, `healthcheck`) avec un `docker-
 la base et les photos vivent dans `./data`, l'app n'écoute que sur `127.0.0.1` et Tailscale
 fournit l'accès HTTPS privé. Sauvegardes quotidiennes avec rotation. Tout est détaillé dans
 [docs/deploiement.md](docs/deploiement.md).
+
+## Intégration continue
+
+À chaque push et pull request, [GitHub Actions](.github/workflows/ci.yml) lance le lint (Prettier,
+ESLint), la vérification des types, les tests (Vitest, dont les tests de composants dans
+Chromium) et le build. Sur `main`, une image Docker est ensuite publiée sur
+`ghcr.io/tolhaz/montpellier-map`, que le serveur installe tout seul. Dependabot propose les
+mises à jour des dépendances.
 
 ## Licence
 
