@@ -88,6 +88,13 @@ suivre, avec Tailscale pour le HTTPS, est dans
 
 Le mémo Svelte du projet est dans [docs/svelte-notes.md](docs/svelte-notes.md).
 
+## Déploiement
+
+Une image Docker (Node 24, utilisateur non root, `healthcheck`) avec un `docker-compose.yml` :
+la base et les photos vivent dans `./data`, l'app n'écoute que sur `127.0.0.1` et Tailscale
+fournit l'accès HTTPS privé. Sauvegardes quotidiennes avec rotation. Tout est détaillé dans
+[docs/deploiement.md](docs/deploiement.md).
+
 ## Licence
 
 [MIT](LICENSE)
