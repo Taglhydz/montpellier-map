@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import PlacesMap from '#lib/components/PlacesMap.svelte';
 	import type { PageProps } from './$types';
 
@@ -23,8 +24,10 @@
 		<PlacesMap places={data.places} />
 
 		{#if data.places.length === 0}
-			<p class="empty">Aucun lieu pour l'instant : l'ajout de lieux arrive bientôt.</p>
+			<p class="empty">Aucun lieu pour l'instant : ajoute le premier !</p>
 		{/if}
+
+		<a class="add" href={resolve('/places/new')}>+ Ajouter un lieu</a>
 	</main>
 </div>
 
@@ -82,5 +85,21 @@
 		box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
 		text-align: center;
 		font-size: 0.9rem;
+	}
+
+	.add {
+		position: absolute;
+		left: 50%;
+		bottom: calc(1.75rem + env(safe-area-inset-bottom));
+		z-index: 1;
+		transform: translateX(-50%);
+		padding: 0.75rem 1.25rem;
+		border-radius: 999px;
+		background: var(--color-primary);
+		color: white;
+		font-weight: 600;
+		text-decoration: none;
+		white-space: nowrap;
+		box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
 	}
 </style>
