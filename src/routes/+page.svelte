@@ -1,44 +1,86 @@
 <script lang="ts">
-	import { ZONE_CENTER } from '#lib/zone.ts';
+	import PlacesMap from '#lib/components/PlacesMap.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-
-	const appName = 'Montpellier Map';
-	const center = `${ZONE_CENTER.lat.toFixed(3)}, ${ZONE_CENTER.lng.toFixed(3)}`;
 </script>
 
 <svelte:head>
-	<title>{appName}</title>
+	<title>Montpellier Map</title>
 </svelte:head>
 
-<main>
-	<h1>{appName}</h1>
-	{#if data.user}
-		<p>Bonjour {data.user.displayName} !</p>
-	{/if}
-	<p>Les lieux découverts à Montpellier et alentours.</p>
-	<p class="hint">La carte arrive bientôt (centre de la zone : {center}).</p>
+<div class="screen">
+	<header class="topbar">
+		<h1>Montpellier Map</h1>
+		{#if data.user}
+			<form method="POST" action="/logout">
+				<button title="Se déconnecter">{data.user.displayName} · Se déconnecter</button>
+			</form>
+		{/if}
+	</header>
 
-	<form method="POST" action="/logout">
-		<button>Se déconnecter</button>
-	</form>
-</main>
+	<main class="map">
+		<PlacesMap places={data.places} />
+
+		{#if data.places.length === 0}
+			<p class="empty">Aucun lieu pour l'instant : l'ajout de lieux arrive bientôt.</p>
+		{/if}
+	</main>
+</div>
 
 <style>
-	main {
-		max-width: 40rem;
-		margin: 0 auto;
-		padding: 2rem 1rem;
-		font-family: system-ui, sans-serif;
+	.screen {
+		display: grid;
+		grid-template-rows: auto 1fr;
+		/* dvh = the visible height on mobile, without the browser bars. */
+		height: 100dvh;
 	}
 
-	.hint {
-		color: #666;
+	.topbar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+		padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.5rem;
+		background: var(--color-primary);
+		color: white;
 	}
 
-	button {
+	h1 {
+		margin: 0;
+		font-size: 1.1rem;
+	}
+
+	.topbar button {
 		font: inherit;
-		padding: 0.4rem 0.75rem;
+		font-size: 0.85rem;
+		padding: 0.3rem 0.6rem;
+		border: 1px solid rgb(255 255 255 / 0.6);
+		border-radius: 999px;
+		background: none;
+		color: white;
+		cursor: pointer;
+	}
+
+	.map {
+		position: relative;
+		min-height: 0;
+	}
+
+	.empty {
+		position: absolute;
+		top: 1rem;
+		left: 50%;
+		z-index: 1;
+		transform: translateX(-50%);
+		width: max-content;
+		max-width: calc(100% - 2rem);
+		margin: 0;
+		padding: 0.5rem 0.9rem;
+		border-radius: 0.5rem;
+		background: white;
+		box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+		text-align: center;
+		font-size: 0.9rem;
 	}
 </style>

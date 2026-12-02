@@ -1,0 +1,25 @@
+/* Styles shared by the whole app (imported once in src/routes/+layout.svelte). */
+:root {
+	--color-primary: #1f6f8b;
+	--color-text: #1c1c1c;
+	--color-muted: #666;
+	--color-surface: #ffffff;
+	--color-error: #b00020;
+
+	font-family: system-ui, sans-serif;
+	color: var(--color-text);
+	background: var(--color-surface);
+	-webkit-text-size-adjust: 100%;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	margin: 0;
+	height: 100%;
+}
