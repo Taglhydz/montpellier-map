@@ -13,16 +13,22 @@ const places: MapPlace[] = [
 		name: 'Musée Fabre',
 		lat: 43.6118,
 		lng: 3.8826,
-		category: { name: 'Musée', icon: '🏛️', color: '#5c6bc0' },
-		visitCount: 2
+		address: null,
+		category: { id: 7, name: 'Musée', icon: '🏛️', color: '#5c6bc0' },
+		visitCount: 2,
+		averageRating: 8,
+		lastVisit: '2026-11-20'
 	},
 	{
 		id: 2,
 		name: '<img src=x onerror="window.hacked = true">',
 		lat: 43.5275,
 		lng: 3.9295,
-		category: { name: 'Plage', icon: '🏖️', color: '#f2a541' },
-		visitCount: 0
+		address: null,
+		category: { id: 5, name: 'Plage', icon: '🏖️', color: '#f2a541' },
+		visitCount: 0,
+		averageRating: null,
+		lastVisit: null
 	}
 ];
 
@@ -45,10 +51,25 @@ describe('PlacesMap', () => {
 		const screen = await renderMap();
 
 		await expect.poll(() => screen.container.querySelectorAll('.pin').length).toBe(2);
-		const statuses = [...screen.container.querySelectorAll('.pin')].map(
-			(pin) => (pin as HTMLElement).dataset.status
-		);
-		expect(statuses).toEqual(['visited', 'to-visit']);
+		const statusOf = (title: string) =>
+			screen.container.querySelector<HTMLElement>(`[title="${CSS.escape(title)}"] .pin`)?.dataset
+				.status;
+		expect(statusOf('Musée Fabre')).toBe('visited');
+		expect(statusOf(places[1].name)).toBe('to-visit');
+	});
+
+	it('groups places that are very close into a bubble with their count', async () => {
+		const close = [0, 1, 2].map((i) => ({
+			...places[0],
+			id: 10 + i,
+			name: `Lieu ${i}`,
+			lat: 43.6118 + i * 0.0002
+		}));
+		const screen = await renderMap([...close, places[1]]);
+
+		await expect.poll(() => screen.container.querySelector('.cluster')?.textContent).toBe('3');
+		// The place far away keeps its own marker.
+		expect(screen.container.querySelectorAll('.pin')).toHaveLength(1);
 	});
 
 	it('credits OpenStreetMap', async () => {

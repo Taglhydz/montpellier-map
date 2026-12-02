@@ -9,8 +9,11 @@ const place: MapPlace = {
 	name: 'Le Petit Jardin',
 	lat: 43.61,
 	lng: 3.87,
-	category: { name: 'Restaurant', icon: '🍽️', color: '#e4572e' },
-	visitCount: 0
+	address: null,
+	category: { id: 1, name: 'Restaurant', icon: '🍽️', color: '#e4572e' },
+	visitCount: 0,
+	averageRating: null,
+	lastVisit: null
 };
 
 describe('escapeHtml', () => {
