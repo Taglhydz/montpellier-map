@@ -239,6 +239,64 @@ partie de l'app pour l'analyser. On s'en sert pour ne pas toucher à la base pen
 `#lib/...` pointe vers `src/lib/...` (défini dans `package.json`, champ `imports`). Exemple :
 `import { ZONE_CENTER } from '#lib/zone.ts';` (l'extension est obligatoire)
 
+## Intégrer une bibliothèque JS : la carte Leaflet
+
+Exemple réel : [src/lib/components/PlacesMap.svelte](../src/lib/components/PlacesMap.svelte).
+
+### `onMount` et l'import dynamique
+
+SvelteKit affiche d'abord chaque page **sur le serveur** (SSR), où `window` et `document`
+n'existent pas. Leaflet les utilise dès qu'on l'importe : un `import L from 'leaflet'` en haut du
+fichier ferait planter le rendu serveur.
+
+```ts
+onMount(() => {
+	// onMount ne s'exécute que dans le navigateur, après l'affichage du composant.
+	void import('leaflet').then(({ default: leaflet }) => {
+		map = leaflet.map(container);
+	});
+	return () => map?.remove(); // la fonction renvoyée est appelée à la destruction
+});
+```
+
+`import('leaflet')` (avec parenthèses) est un **import dynamique** : le fichier est chargé à ce
+moment-là, et Vite en fait un morceau séparé du bundle, téléchargé seulement sur la page carte.
+Les `import type { … } from 'leaflet'` en haut restent possibles : les types disparaissent à la
+compilation.
+
+### `bind:this` : récupérer l'élément HTML
+
+```svelte
+<div class="map" bind:this={container}></div>
+```
+
+`container` contient l'élément `<div>` réel une fois le composant affiché : c'est lui qu'on donne
+à Leaflet.
+
+### `$effect` pour synchroniser une bibliothèque avec l'état Svelte
+
+Le `$effect` qui dessine les marqueurs lit `places`, `L` et `map` : il se relance tout seul quand
+l'un d'eux change (les lieux reçus, ou Leaflet qui finit de se charger). C'est le bon usage de
+`$effect` : faire parler Svelte au monde extérieur. Une fonction renvoyée par un `$effect` sert de
+nettoyage (ici : annuler le minuteur du message « hors zone » s'il est remplacé).
+
+### `:global()` : styler des éléments créés hors de Svelte
+
+Les marqueurs et les popups sont créés par Leaflet, pas par Svelte : le CSS scopé du composant ne
+les atteint pas. `.map :global(.pin) { … }` veut dire « les `.pin` à l'intérieur de **mon**
+`.map` », sans fuir vers le reste de l'app.
+
+### CSS global de l'app
+
+[src/app.css](../src/app.css) (couleurs en variables CSS, `box-sizing`, hauteur de page) est
+importé une fois dans `+layout.svelte` avec `import '../app.css'`.
+
+### Tester un composant qui a besoin d'une taille
+
+Leaflet calcule tout à partir de la taille de son conteneur. Dans un test, on affiche donc le
+composant dans une boîte de 400 × 600 px : `render(PlacesMap, { target, props })`. Les tuiles sont
+remplacées par une image vide, et `navigator.geolocation` par une fausse position (`vi.spyOn`).
+
 ## PWA et service worker
 
 - Le **manifeste** ([static/manifest.webmanifest](../static/manifest.webmanifest)) donne le nom,
