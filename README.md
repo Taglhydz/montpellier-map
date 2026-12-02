@@ -40,6 +40,8 @@ npm run dev                       # http://localhost:5173
 | `npm run dev`       | Serveur de développement avec rechargement à chaud   |
 | `npm run build`     | Build de production (serveur Node dans `build/`)     |
 | `npm run preview`   | Sert le build de production en local                 |
+| `npm start`         | Lance le build de production (lit `.env`)            |
+| `npm run icons`     | Régénère les icônes PNG depuis `static/icon.svg`     |
 | `npm run check`     | Vérification des types (TypeScript + Svelte)         |
 | `npm run lint`      | Vérifie le formatage (Prettier) et le code (ESLint)  |
 | `npm run format`    | Formate tout le code avec Prettier                   |
@@ -70,6 +72,12 @@ npm run user:create   # demande l'identifiant, le nom affiché et le mot de pass
 Les mots de passe sont hachés avec Argon2id. La session est un jeton aléatoire stocké dans un
 cookie `HttpOnly` ; la base n'en garde que l'empreinte SHA-256. Après 5 échecs de connexion en
 15 minutes, un identifiant est bloqué temporairement.
+
+### Tester sur un téléphone
+
+L'app est une PWA : elle s'installe sur l'écran d'accueil depuis le navigateur. La marche à
+suivre, avec Tailscale pour le HTTPS, est dans
+[docs/tester-sur-telephone.md](docs/tester-sur-telephone.md).
 
 Le mémo Svelte du projet est dans [docs/svelte-notes.md](docs/svelte-notes.md).
 

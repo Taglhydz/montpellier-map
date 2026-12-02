@@ -239,6 +239,23 @@ partie de l'app pour l'analyser. On s'en sert pour ne pas toucher à la base pen
 `#lib/...` pointe vers `src/lib/...` (défini dans `package.json`, champ `imports`). Exemple :
 `import { ZONE_CENTER } from '#lib/zone.ts';` (l'extension est obligatoire)
 
+## PWA et service worker
+
+- Le **manifeste** ([static/manifest.webmanifest](../static/manifest.webmanifest)) donne le nom,
+  les icônes et les couleurs de l'app installée. `display: standalone` l'ouvre sans barre
+  d'adresse. iOS en ignore une partie, d'où les balises `apple-*` dans
+  [src/app.html](../src/app.html).
+- Le **service worker** est un script qui tourne à part de la page, même quand elle est fermée,
+  et qui intercepte ses requêtes. SvelteKit l'enregistre tout seul s'il existe un dossier
+  [src/service-worker/](../src/service-worker/index.ts).
+- Il reçoit trois événements : `install` (on remplit le cache), `activate` (on supprime les
+  anciens caches) et `fetch` (on décide, pour chaque requête, cache ou réseau).
+- SvelteKit 3 fournit la liste des fichiers à mettre en cache via `$app/manifest`
+  (`immutable` : le JS/CSS du build ; `assets` : le dossier `static/`), `version` via `$app/env`,
+  et `self` déjà typé via `$app/service-worker`. Le service worker a son propre `tsconfig.json`,
+  car il ne s'exécute pas dans une page (pas de `document`, pas de `window`).
+- `%sveltekit.assets%` dans `app.html` est remplacé par le chemin du dossier `static/`.
+
 ## Tests
 
 - `*.spec.ts` : tests lancés dans Node (logique pure). Exemple :
