@@ -24,4 +24,12 @@ describe('home page', () => {
 
 		await expect.element(page.getByText(/Aucun lieu pour l'instant/)).toBeInTheDocument();
 	});
+
+	it('links to the form to add a place', async () => {
+		await render(Page, props);
+
+		await expect
+			.element(page.getByRole('link', { name: '+ Ajouter un lieu' }))
+			.toHaveAttribute('href', '/places/new');
+	});
 });
