@@ -37,18 +37,19 @@ npx playwright install chromium   # une seule fois, pour les tests de composants
 npm run dev                       # http://localhost:5173
 ```
 
-| Commande            | Rôle                                                 |
-| ------------------- | ---------------------------------------------------- |
-| `npm run dev`       | Serveur de développement avec rechargement à chaud   |
-| `npm run build`     | Build de production (serveur Node dans `build/`)     |
-| `npm run preview`   | Sert le build de production en local                 |
-| `npm start`         | Lance le build de production (lit `.env`)            |
-| `npm run icons`     | Régénère les icônes PNG depuis `static/icon.svg`     |
-| `npm run check`     | Vérification des types (TypeScript + Svelte)         |
-| `npm run lint`      | Vérifie le formatage (Prettier) et le code (ESLint)  |
-| `npm run format`    | Formate tout le code avec Prettier                   |
-| `npm test`          | Lance les tests une fois (Vitest, Node + navigateur) |
-| `npm run test:unit` | Lance les tests en mode surveillance                 |
+| Commande            | Rôle                                                                               |
+| ------------------- | ---------------------------------------------------------------------------------- |
+| `npm run dev`       | Serveur de développement avec rechargement à chaud                                 |
+| `npm run build`     | Build de production (serveur Node dans `build/`)                                   |
+| `npm run preview`   | Sert le build de production en local                                               |
+| `npm start`         | Lance le build de production (lit `.env`)                                          |
+| `npm run icons`     | Régénère les icônes PNG depuis `static/icon.svg`                                   |
+| `npm run check`     | Vérification des types (TypeScript + Svelte)                                       |
+| `npm run lint`      | Vérifie le formatage (Prettier) et le code (ESLint)                                |
+| `npm run format`    | Formate tout le code avec Prettier                                                 |
+| `npm test`          | Lance les tests une fois (Vitest, Node + navigateur)                               |
+| `npm run test:unit` | Lance les tests en mode surveillance                                               |
+| `npm run test:e2e`  | Tests de bout en bout + accessibilité (Playwright, axe) sur le build de production |
 
 ### Base de données
 
@@ -101,7 +102,8 @@ fournit l'accès HTTPS privé. Sauvegardes quotidiennes avec rotation. Tout est 
 
 À chaque push et pull request, [GitHub Actions](.github/workflows/ci.yml) lance le lint (Prettier,
 ESLint), la vérification des types, les tests (Vitest, dont les tests de composants dans
-Chromium) et le build. Sur `main`, une image Docker est ensuite publiée sur
+Chromium), le build, puis les tests de bout en bout Playwright avec un contrôle d'accessibilité
+axe (WCAG 2.1 AA) sur chaque écran. Sur `main`, une image Docker est ensuite publiée sur
 `ghcr.io/tolhaz/montpellier-map`, que le serveur installe tout seul. Dependabot propose les
 mises à jour des dépendances.
 

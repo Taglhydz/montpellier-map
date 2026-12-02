@@ -500,6 +500,14 @@ worker efface les copies des pages et des photos.
 - `*.svelte.spec.ts` : tests de composants lancés dans un vrai navigateur Chromium (Vitest +
   Playwright). Exemple : [src/routes/page.svelte.spec.ts](../src/routes/page.svelte.spec.ts).
 
+- `e2e/*.test.ts` : tests de **bout en bout** avec Playwright. Ils lancent le vrai build
+  (`node build`) sur une base créée pour l'occasion et pilotent un navigateur comme un utilisateur
+  (`npm run test:e2e`). Les services externes (adresses, tuiles de carte) sont remplacés par
+  `page.route()` : les tests ne dépendent pas d'Internet.
+- Chaque écran passe aussi par **axe** (`@axe-core/playwright`), qui signale les défauts
+  d'accessibilité détectables automatiquement (contraste, champs sans étiquette…). Il en a trouvé
+  trois dans l'app, tous corrigés.
+
 ## Base de données (Drizzle ORM)
 
 Pas spécifique à Svelte, mais utilisé partout côté serveur.
