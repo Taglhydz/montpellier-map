@@ -61,6 +61,7 @@
 			type="radio"
 			class="visually-hidden"
 			id="{uid}-none"
+			aria-label="Pas de note"
 			{name}
 			value=""
 			checked={value === null}

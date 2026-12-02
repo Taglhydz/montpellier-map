@@ -56,7 +56,8 @@
 		display: flex;
 		padding: 0.15rem;
 		border-radius: 999px;
-		background: rgb(255 255 255 / 0.15);
+		/* Darker than the header (not lighter): white text keeps a contrast above 4.5:1. */
+		background: rgb(0 0 0 / 0.22);
 	}
 
 	nav a {

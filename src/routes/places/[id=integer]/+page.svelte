@@ -288,7 +288,8 @@
 	}
 
 	.stars {
-		color: #e5a000;
+		/* Dark gold: 4.9:1 on white (text must reach 4.5:1). */
+		color: #9a6700;
 		letter-spacing: 0.05em;
 	}
 
