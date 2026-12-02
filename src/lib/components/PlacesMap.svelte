@@ -1,30 +1,29 @@
 <script lang="ts">
 	import 'leaflet/dist/leaflet.css';
-	import type { Circle, CircleMarker, LayerGroup, Map as LeafletMap } from 'leaflet';
+	import { resolve } from '$app/paths';
+	import type { LayerGroup, Map as LeafletMap } from 'leaflet';
 	import { onMount } from 'svelte';
+	import { DEFAULT_ZOOM, FIT_MAX_ZOOM, LOCATE_ZOOM, OSM_TILE_URL } from '../map/config.ts';
 	import {
-		DEFAULT_ZOOM,
-		FIT_MAX_ZOOM,
-		LOCATE_ZOOM,
-		MAX_ZOOM,
-		MIN_ZOOM,
-		OSM_ATTRIBUTION,
-		OSM_TILE_URL,
-		panBounds
-	} from '../map/config.ts';
-	import { isVisited, markerHtml } from '../map/markers.ts';
+		createZoneMap,
+		getCurrentPosition,
+		loadLeaflet,
+		placeIcon,
+		type Leaflet
+	} from '../map/leaflet.ts';
+	import { isVisited } from '../map/markers.ts';
 	import type { MapPlace } from '../map/types.ts';
 	import { isInZone, ZONE_CENTER } from '../zone.ts';
 
 	type Props = {
 		places: MapPlace[];
+		/** Show the "Voir la fiche" link in popups (useless on the page of the place itself). */
+		linkToPlaces?: boolean;
 		/** Overridable for tests, which must not download real tiles. */
 		tileUrl?: string;
 	};
 
-	let { places, tileUrl = OSM_TILE_URL }: Props = $props();
-
-	type Leaflet = typeof import('leaflet');
+	let { places, linkToPlaces = true, tileUrl = OSM_TILE_URL }: Props = $props();
 
 	let container: HTMLDivElement;
 	// $state: once Leaflet is loaded, the $effect below re-runs and draws the markers.
@@ -42,28 +41,21 @@
 		let destroyed = false;
 		let instance: LeafletMap | undefined;
 
-		void import('leaflet').then(({ default: leaflet }) => {
+		void loadLeaflet().then((leaflet) => {
 			if (destroyed) return;
 
-			instance = leaflet.map(container, {
-				maxBounds: panBounds(),
-				maxBoundsViscosity: 1,
-				minZoom: MIN_ZOOM,
-				maxZoom: MAX_ZOOM
+			instance = createZoneMap(leaflet, container, {
+				tileUrl,
+				center: ZONE_CENTER,
+				zoom: DEFAULT_ZOOM
 			});
 			// First view: all the places if there are some, otherwise the zone.
 			if (places.length > 0) {
 				instance.fitBounds(
 					places.map((place): [number, number] => [place.lat, place.lng]),
-					{ padding: [48, 48], maxZoom: FIT_MAX_ZOOM }
+					{ padding: [48, 48], maxZoom: FIT_MAX_ZOOM, animate: false }
 				);
-			} else {
-				instance.setView(ZONE_CENTER, DEFAULT_ZOOM);
 			}
-			instance.attributionControl.setPrefix(false);
-			leaflet
-				.tileLayer(tileUrl, { maxZoom: MAX_ZOOM, attribution: OSM_ATTRIBUTION })
-				.addTo(instance);
 
 			markersLayer = leaflet.layerGroup().addTo(instance);
 			positionLayer = leaflet.layerGroup().addTo(instance);
@@ -84,14 +76,11 @@
 		markersLayer.clearLayers();
 
 		for (const place of places) {
-			const icon = L.divIcon({
-				html: markerHtml(place),
-				className: 'place-marker',
-				iconSize: [36, 44],
-				iconAnchor: [18, 42],
-				popupAnchor: [0, -38]
-			});
-			L.marker([place.lat, place.lng], { icon, title: place.name, alt: place.name })
+			L.marker([place.lat, place.lng], {
+				icon: placeIcon(L, place),
+				title: place.name,
+				alt: place.name
+			})
 				.bindPopup(() => popupContent(place))
 				.addTo(markersLayer);
 		}
@@ -108,17 +97,15 @@
 		const details = document.createElement('span');
 		const status = isVisited(place) ? `visité ${place.visitCount} fois` : 'à visiter';
 		details.textContent = `${place.category.icon} ${place.category.name} · ${status}`;
+		root.append(name, details);
 
-		const link = document.createElement('a');
-		link.href = `/places/${place.id}`;
-		link.textContent = 'Voir la fiche';
-
-		root.append(name, details, link);
+		if (linkToPlaces) {
+			const link = document.createElement('a');
+			link.href = resolve('/places/[id=integer]', { id: place.id });
+			link.textContent = 'Voir la fiche';
+			root.append(link);
+		}
 		return root;
-	}
-
-	function showMessage(text: string) {
-		message = text;
 	}
 
 	// Hides the message after 4 s; the cleanup cancels the timer if a new message comes first.
@@ -128,46 +115,29 @@
 		return () => clearTimeout(timer);
 	});
 
-	function locate() {
-		if (!navigator.geolocation) {
-			showMessage('Ton navigateur ne donne pas accès à la position.');
+	async function locate() {
+		locating = true;
+		const result = await getCurrentPosition();
+		locating = false;
+
+		if (!result.ok) {
+			message = result.message;
 			return;
 		}
+		if (!L || !map || !positionLayer) return;
 
-		locating = true;
-		navigator.geolocation.getCurrentPosition(
-			({ coords }) => {
-				locating = false;
-				if (!L || !map || !positionLayer) return;
+		positionLayer.clearLayers();
+		positionLayer
+			.addLayer(
+				L.circle(result.position, { radius: result.accuracy, className: 'position-accuracy' })
+			)
+			.addLayer(L.circleMarker(result.position, { radius: 8, className: 'position-dot' }));
 
-				const position = { lat: coords.latitude, lng: coords.longitude };
-				positionLayer.clearLayers();
-				const accuracy: Circle = L.circle(position, {
-					radius: coords.accuracy,
-					className: 'position-accuracy'
-				});
-				const dot: CircleMarker = L.circleMarker(position, {
-					radius: 8,
-					className: 'position-dot'
-				});
-				positionLayer.addLayer(accuracy).addLayer(dot);
-
-				if (isInZone(position)) {
-					map.setView(position, Math.max(map.getZoom(), LOCATE_ZOOM));
-				} else {
-					showMessage('Tu es en dehors de la zone de la carte.');
-				}
-			},
-			(error) => {
-				locating = false;
-				showMessage(
-					error.code === error.PERMISSION_DENIED
-						? 'Autorise la localisation pour te situer sur la carte.'
-						: 'Position introuvable pour le moment.'
-				);
-			},
-			{ enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 }
-		);
+		if (isInZone(result.position)) {
+			map.setView(result.position, Math.max(map.getZoom(), LOCATE_ZOOM));
+		} else {
+			message = 'Tu es en dehors de la zone de la carte.';
+		}
 	}
 </script>
 
