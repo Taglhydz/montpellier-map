@@ -119,14 +119,14 @@ describe('place CRUD', () => {
 
 	it('reports when the place to update or delete does not exist', () => {
 		expect(updatePlace(db, 404, { ...input, categoryId })).toBe(false);
-		expect(deletePlace(db, 404)).toBe(false);
+		expect(deletePlace(db, 404)).toBeNull();
 	});
 
 	it('deletes a place and its visits', () => {
 		const id = createPlace(db, { ...input, categoryId }, userId);
 		insertVisit(id);
 
-		expect(deletePlace(db, id)).toBe(true);
+		expect(deletePlace(db, id)).toEqual([]);
 		expect(getPlace(db, id)).toBeNull();
 		expect(db.select().from(visits).all()).toHaveLength(0);
 	});
