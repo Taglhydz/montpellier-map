@@ -11,7 +11,9 @@
 		"eslint.config.js",
 		"drizzle.config.ts",
 		"scripts",
-		"pwa-assets.config.ts"
+		"pwa-assets.config.ts",
+		"e2e",
+		"playwright.config.ts"
 	],
 	"exclude": ["src/service-worker"]
 }
