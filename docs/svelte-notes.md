@@ -316,6 +316,50 @@ Géoplateforme de l'IGN. Deux réflexes dans
 - **annuler** la requête précédente avec un `AbortController`, pour qu'une réponse lente
   n'écrase pas une plus récente.
 
+## Visites, notes et photos
+
+Exemples réels : [VisitForm.svelte](../src/lib/components/VisitForm.svelte),
+[StarRating.svelte](../src/lib/components/StarRating.svelte),
+[PhotoViewer.svelte](../src/lib/components/PhotoViewer.svelte).
+
+### Envoyer des fichiers avec un formulaire
+
+`<form method="POST" enctype="multipart/form-data">` + `<input type="file" name="photos" multiple
+accept="image/*">`. Côté serveur, `formData.getAll('photos')` donne des objets `File`. Sur un
+téléphone, `accept="image/*"` propose l'appareil photo ou la galerie, et l'iPhone convertit ses
+photos HEIC en JPEG.
+
+> En production, `adapter-node` refuse les requêtes de plus de 512 Ko : `BODY_SIZE_LIMIT=100M`
+> dans `.env` (voir `.env.example`). Le serveur de dev n'a pas cette limite.
+
+### Une note accessible : des boutons radio déguisés en étoiles
+
+La notation utilise 10 `<input type="radio">` (un par demi-étoile), cachés visuellement mais pas
+pour les lecteurs d'écran, et un `<label>` par demi-étoile qui dessine la moitié d'une étoile en
+SVG. Avantages : les flèches du clavier changent la note, chaque valeur est annoncée (« 3,5 sur
+5 »), et le formulaire envoie la note même sans JavaScript.
+
+`$props.id()` donne un identifiant unique par composant affiché : utile pour relier les `for` des
+labels aux `id` des inputs sans collision si le composant apparaît deux fois.
+
+### Aperçus des photos et nettoyage
+
+`URL.createObjectURL(file)` crée une URL temporaire pour afficher une photo choisie avant
+l'envoi. Elle occupe de la mémoire tant qu'on ne la libère pas : un `$effect` dont la fonction de
+nettoyage appelle `URL.revokeObjectURL` s'en charge à chaque nouvelle sélection.
+
+### La visionneuse : `<dialog>`
+
+`dialog.showModal()` ouvre une fenêtre modale native : le navigateur gère le fond, la touche
+Échap et garde le focus à l'intérieur. La prop `index` est `$bindable` : la page l'ouvre en
+choisissant une photo, la visionneuse la remet à `null` en se fermant.
+
+### Des routes serveur qui renvoient des fichiers
+
+[src/routes/photos/[id=integer]/[size=photoSize]/+server.ts](../src/routes/photos/[id=integer]/[size=photoSize]/+server.ts)
+lit le fichier WebP et le renvoie dans une `Response`. Contrairement au dossier `static/`, cette
+route passe par `hooks.server.ts` : les photos ne sont visibles qu'une fois connecté.
+
 ## Intégrer une bibliothèque JS : la carte Leaflet
 
 Exemple réel : [src/lib/components/PlacesMap.svelte](../src/lib/components/PlacesMap.svelte).

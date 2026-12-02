@@ -73,6 +73,13 @@ Les mots de passe sont hachés avec Argon2id. La session est un jeton aléatoire
 cookie `HttpOnly` ; la base n'en garde que l'empreinte SHA-256. Après 5 échecs de connexion en
 15 minutes, un identifiant est bloqué temporairement.
 
+### Photos
+
+Les photos envoyées sont retournées dans le bon sens, réduites en deux versions WebP (400 et
+1600 px) et débarrassées de leurs métadonnées (position GPS, modèle du téléphone). Elles sont
+stockées dans `UPLOAD_DIR` et ne sont servies qu'aux utilisateurs connectés. En production,
+`BODY_SIZE_LIMIT` doit autoriser des envois de plusieurs photos (voir `.env.example`).
+
 ### Tester sur un téléphone
 
 L'app est une PWA : elle s'installe sur l'écran d'accueil depuis le navigateur. La marche à
