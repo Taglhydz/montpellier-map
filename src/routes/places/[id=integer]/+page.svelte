@@ -251,6 +251,11 @@
 		margin: 0;
 	}
 
+	.links a {
+		color: var(--color-primary);
+		font-weight: 600;
+	}
+
 	.map {
 		height: 220px;
 		border-radius: 0.5rem;
